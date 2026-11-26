@@ -1,0 +1,15 @@
+{
+  "name": "consult-ent-schedule",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:public",
+    "build:public": "tsc -b && vite build --mode public",
+    "build:personal": "tsc -b && vite build --mode personal",
+    "preview": "vite preview"
+  },
+  "dependencies": { "@vitejs/plugin-react": "^4.3.4", "html-to-image": "^1.11.11", "lucide-react": "^0.468.0", "react": "^18.3.1", "react-dom": "^18.3.1", "vite": "^6.0.5", "vite-plugin-pwa": "^0.21.1", "xlsx": "^0.18.5" },
+  "devDependencies": { "@tailwindcss/vite": "^4.0.0", "@types/react": "^18.3.18", "@types/react-dom": "^18.3.5", "tailwindcss": "^4.0.0", "typescript": "~5.7.2" }
+}

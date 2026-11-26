@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.npm-cache/
+.agents/
+.codex/
+.impeccable/
+.env.local
+.env.personal
+.env.personal.local
