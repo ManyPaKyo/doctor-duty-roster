@@ -1,5 +1,5 @@
 /**
- * Consult ENT · เลิงนกทา — Google Apps Script Web App
+ * Google Apps Script Web App for the duty schedule
  * Bind this script to the destination spreadsheet, then deploy/update it as a Web App.
  */
 const APP_TIME_ZONE = 'Asia/Bangkok';

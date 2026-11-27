@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
     registerType: 'autoUpdate',
     includeAssets: ['favicon.svg'],
     manifest: {
-      name: 'Consult ENT เลิงนกทา', short_name: 'ENT เวร', description: 'ตารางจัดเวร Consult ENT เลิงนกทา',
+      name: 'โปรแกรมจัดตารางเวร', short_name: 'ตารางเวร', description: 'โปรแกรมจัดตารางเวรประจำเดือน ใช้งานได้แม้ออฟไลน์',
       theme_color: '#0284c7', background_color: '#f8fafc', display: 'standalone', orientation: 'portrait',
       start_url: '/', lang: 'th',
       icons: [{ src: '/pwa.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }]

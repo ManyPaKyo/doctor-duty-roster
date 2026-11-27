@@ -75,7 +75,7 @@ function requestSheetJsonp(url: string, params: Record<string, string>): Promise
   return new Promise((resolve, reject) => {
     const endpoint = new URL(url)
     Object.entries(params).forEach(([key, value]) => endpoint.searchParams.set(key, value))
-    const callback = `__consultEntSheet_${Date.now()}_${Math.random().toString(36).slice(2)}`
+    const callback = `__dutyScheduleSheet_${Date.now()}_${Math.random().toString(36).slice(2)}`
     endpoint.searchParams.set('callback', callback)
     const script = document.createElement('script')
     let finished = false
@@ -252,10 +252,10 @@ export default function App() {
     rows.push([], ['สรุปค่าตอบแทนเวร'], ['แพทย์','เช้า','บ่าย','ดึก','รวมเวร','เรต/เวร','รวมเงิน'])
     doctors.forEach(doc => { const r = rows.length + 1; rows.push([doc.name, { f: `COUNTIF(C2:C${days.length+1},A${r})` } as any, { f: `COUNTIF(D2:D${days.length+1},A${r})` } as any, { f: `COUNTIF(E2:E${days.length+1},A${r})` } as any, { f: `SUM(B${r}:D${r})` } as any, Number(rate)||0, { f: `E${r}*F${r}` } as any]) })
     const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 9 },{ wch: 15 },{ wch: 18 },{ wch: 18 },{ wch: 18 },{ wch: 34 }];
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ตารางเวร'); XLSX.writeFile(wb, `เวร_Consult_ENT_${shortMonths[month]}_${String(year).slice(-2)}.xlsx`); setToast('ดาวน์โหลด Excel แล้ว')
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ตารางเวร'); XLSX.writeFile(wb, `ตารางเวร_${shortMonths[month]}_${String(year).slice(-2)}.xlsx`); setToast('ดาวน์โหลด Excel แล้ว')
   }
   function doctorLabel(id: string) { return doctors.find(doc => doc.id === id)?.name || id }
-  async function exportImage() { if (!captureRef.current) return; setBusy('image'); const capture = captureRef.current; const scroll = capture.querySelector<HTMLElement>('.table-scroll'); const oldWidth = capture.style.width; const oldOverflow = scroll?.style.overflow; capture.classList.add('is-exporting'); try { capture.style.width = `${Math.max(capture.scrollWidth, 840)}px`; if (scroll) scroll.style.overflow = 'visible'; const data = await toPng(capture, { pixelRatio: 2, backgroundColor: darkMode ? '#0b1220' : '#f8fafc', cacheBust: true }); const a = document.createElement('a'); a.download = `เวร_Consult_ENT_${shortMonths[month]}_${String(year).slice(-2)}.png`; a.href = data; a.click(); setToast('บันทึกภาพตารางแล้ว') } catch { setToast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง') } finally { capture.classList.remove('is-exporting'); capture.style.width = oldWidth; if (scroll) scroll.style.overflow = oldOverflow || ''; setBusy('') } }
+  async function exportImage() { if (!captureRef.current) return; setBusy('image'); const capture = captureRef.current; const scroll = capture.querySelector<HTMLElement>('.table-scroll'); const oldWidth = capture.style.width; const oldOverflow = scroll?.style.overflow; capture.classList.add('is-exporting'); try { capture.style.width = `${Math.max(capture.scrollWidth, 840)}px`; if (scroll) scroll.style.overflow = 'visible'; const data = await toPng(capture, { pixelRatio: 2, backgroundColor: darkMode ? '#0b1220' : '#f8fafc', cacheBust: true }); const a = document.createElement('a'); a.download = `ตารางเวร_${shortMonths[month]}_${String(year).slice(-2)}.png`; a.href = data; a.click(); setToast('บันทึกภาพตารางแล้ว') } catch { setToast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง') } finally { capture.classList.remove('is-exporting'); capture.style.width = oldWidth; if (scroll) scroll.style.overflow = oldOverflow || ''; setBusy('') } }
   function shiftControl(day: Day, index: number, shift: Shift) { const assigned = doctors.find(d => d.id === day.shifts[shift]); return <div className="shift-control" key={shift}>
     <button type="button" onClick={() => toggleShift(index, shift)} className={`shift-pill ${assigned ? 'is-set' : ''}`} style={assigned ? { background: assigned.color, color: colors.find(c => c.bg === assigned.color)?.text || '#075985', borderColor: colors.find(c => c.bg === assigned.color)?.ring || '#bae6fd' } : undefined} title={`${shiftNames[shift]}: ${assigned?.name || 'แตะเพื่อลงเวร'}`}>
       {assigned ? <><span className="assigned-dot" style={{ background: colors.find(c => c.bg === assigned.color)?.text }} />{assigned.name}<span className="pill-remove" aria-hidden>×</span></> : <><span className="plus-mini">+</span><span>{shiftNames[shift]}</span></>}
@@ -295,3 +295,4 @@ export default function App() {
     {toast && <div className="toast" role="status"><Check size={16}/>{toast}</div>}
   </div>
 }
+
