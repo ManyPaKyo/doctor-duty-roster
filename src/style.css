@@ -447,6 +447,9 @@ html.dark-mode .summary-wrap:not(.multi) .summary-strip-item{border-color:#33415
 
 /* Separate compact menus for Sheet actions and exports */
 .toolbar-menus{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
+.section-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.toolbar-menus{grid-column:1;width:100%;margin-left:0}
+.planner-bar.shift-menu-open{position:relative;z-index:20}
 .action-menu{position:relative;z-index:15}
 .action-menu>summary{list-style:none;cursor:pointer}
 .action-menu>summary::-webkit-details-marker{display:none}
