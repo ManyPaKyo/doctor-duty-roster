@@ -511,6 +511,36 @@ html.dark-mode .action-menu[open]>summary{background:#182638;color:#93c5fd;borde
   .doctor-select select{max-width:clamp(64px,24vw,140px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 
+/* Keep every primary action together on the planner's lower row. */
+.planner-bar{display:grid;grid-template-columns:max-content auto max-content minmax(0,1fr);grid-template-rows:auto auto}
+.planner-title{grid-column:1;grid-row:1}
+.date-picker{grid-column:2;grid-row:1}
+.bar-divider{grid-column:3;grid-row:1}
+.doctor-selector{grid-column:4;grid-row:1}
+.toolbar-actions{grid-column:1/-1;grid-row:2;width:100%;margin:0;justify-content:flex-end;flex-wrap:nowrap}
+.toolbar-menus{display:flex;align-items:center;gap:8px;margin:0;width:auto}
+.section-toolbar{display:flex;align-items:center;gap:8px}
+.planner-bar.shift-menu-open .quick-actions{z-index:30}
+@media(max-width:1050px){
+  .planner-bar{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto}
+  .planner-title{grid-column:1;grid-row:1}
+  .date-picker{grid-column:2;grid-row:1}
+  .bar-divider{display:none}
+  .doctor-selector{grid-column:1/-1;grid-row:2}
+  .toolbar-actions{grid-column:1/-1;grid-row:3}
+}
+@media(max-width:720px){
+  .planner-bar{grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-rows:auto auto auto}
+  .planner-title{grid-column:1/-1;grid-row:1}
+  .date-picker{grid-column:1;grid-row:2}
+  .doctor-selector{grid-column:2;grid-row:2}
+  .toolbar-actions{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .toolbar-menus{display:contents}
+  .toolbar-actions .quick-actions,.toolbar-actions .action-menu,.toolbar-actions .clear-screen-button{width:100%;min-width:0;grid-column:auto}
+  .toolbar-actions .button{width:100%;min-height:44px;padding:0 7px;font-size:11px}
+  .action-menu>summary{justify-content:center}
+}
+
 /* Tag-first notes and editable tag settings */
 .note-tag-select{height:27px;max-width:132px;flex:0 0 auto;border:1px solid #cbd5e1;border-radius:7px;padding:0 7px;background:#fff;color:#475569;font-size:9px;font-weight:700;cursor:pointer;outline:none}
 .note-tag-select:focus{border-color:#38bdf8;box-shadow:0 0 0 2px #e0f2fe}
