@@ -572,6 +572,3 @@ html.dark-mode .tag-picker-modal .modal-header small{color:#b7c4d5}
 .note-tag-chips{display:flex!important;align-items:center;flex:0 1 auto;min-height:28px;gap:5px}
 .note-tag-chip{display:inline-flex!important;visibility:visible;opacity:1;min-height:24px;padding:3px 8px;font-size:10px;font-weight:700}
 
-/* Reserve room below the planner while its shift menu is open */
-.planner-bar.shift-menu-open{margin-bottom:150px}
-@media(max-width:720px){.planner-bar.shift-menu-open{margin-bottom:150px}}
