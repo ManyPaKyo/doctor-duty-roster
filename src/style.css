@@ -513,7 +513,7 @@ html.dark-mode .action-menu[open]>summary{background:#182638;color:#93c5fd;borde
 
 /* Keep the actions in a separate bar above the scheduling controls. */
 .planner-toolbar{position:relative;z-index:20;display:flex;align-items:center;justify-content:flex-start;padding:10px 12px;margin-bottom:10px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}
-.planner-bar{display:flex;align-items:center;gap:14px}
+.planner-bar{display:flex;align-items:center;gap:14px;margin-bottom:10px}
 .toolbar-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;width:100%;margin:0}
 .toolbar-menus{display:flex;align-items:center;gap:8px;margin:0;width:auto}
 .quick-actions{z-index:30}
