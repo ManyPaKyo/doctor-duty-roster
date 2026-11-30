@@ -518,6 +518,8 @@ html.dark-mode .action-menu[open]>summary{background:#182638;color:#93c5fd;borde
 .toolbar-menus{display:flex;align-items:center;gap:8px;margin:0;width:auto}
 .quick-actions{z-index:30}
 .section-toolbar{display:flex;align-items:center;gap:8px}
+.toolbar-actions .action-menu>summary{justify-content:center}
+.toolbar-actions .action-menu .more-actions-chevron{margin-left:0}
 @media(max-width:1050px){
   .planner-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:10px}
   .planner-title{grid-column:1;grid-row:1}
