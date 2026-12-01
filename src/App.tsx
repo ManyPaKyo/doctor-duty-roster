@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CloudDownload, CloudUpload, Download, FileImage, Settings2, Plus, Trash2, X, Check, Stethoscope, Sparkles, Moon, Sun, Copy, Menu, FileSpreadsheet, Tag, Smartphone } from 'lucide-react'
+import { ArrowUp, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CloudDownload, CloudUpload, Download, FileImage, Settings2, Plus, Trash2, X, Check, Stethoscope, Sparkles, Moon, Sun, Copy, Menu, FileSpreadsheet, Tag, Smartphone, BarChart3, RefreshCw, PanelLeftClose, PanelLeftOpen, ChevronRight as ChevronRightIcon } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import { toPng } from 'html-to-image'
 import latestGasCode from '../gas/Code.gs?raw'
@@ -9,6 +9,7 @@ type Doctor = { id: string; name: string; color: string }
 type Day = { date: string; shifts: Record<Shift, string>; note: string }
 type Holidays = Record<string, string>
 type NoteTag = { name: string; color: string }
+type AnnualMonth = { days: Day[]; doctors: Doctor[] }
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }> }
 const STORAGE = 'consult-ent-schedule-v1'
 const colors = [
@@ -98,6 +99,50 @@ function offlineHolidays(yearBE: number): Holidays {
 }
 function dateInfo(date: string) { const [year, month, day] = date.split('-').map(Number); const d = new Date(year > 2400 ? year - 543 : year, month - 1, day, 12); return { day: d.getDate(), weekDay: d.getDay(), weekend: d.getDay() === 0 || d.getDay() === 6 } }
 
+type AnnualChartDatum = { monthIndex: number; total: number; amount: number; counts: { name: string; color: string; morning: number; afternoon: number; night: number }[] }
+type AnnualChartMetric = 'shifts' | 'income'
+function lineScale(values: number[]) {
+  const max = Math.max(0, ...values)
+  const positives = values.filter(value => value > 0)
+  const min = positives.length ? Math.min(...positives) : 0
+  const variation = Math.max(max - min, max * .15, 1)
+  const low = values.some(value => value === 0) ? 0 : Math.max(0, min - variation * .15)
+  const high = Math.max(max + variation * .15, low + 1)
+  const y = (value: number) => 226 - ((value - low) / (high - low)) * 186
+  const ticks = Array.from({ length: 5 }, (_, index) => ({ y: 40 + index * 46.5, value: high - ((high - low) * index) / 4 }))
+  return { y, ticks }
+}
+function AnnualLineGraph({ points, metric, year, rate, activeMonth, onActiveMonth }: { points: AnnualChartDatum[]; metric: AnnualChartMetric; year: number; rate: number; activeMonth: number | null; onActiveMonth: (month: number | null) => void }) {
+  const values = points.map(point => metric === 'shifts' ? point.total : point.amount)
+  const scale = lineScale(values)
+  const plotted = points.map((point, index) => ({ ...point, x: 48 + index * (864 / 11), y: scale.y(values[index]) }))
+  const active = plotted.find(point => point.monthIndex === activeMonth)
+  const income = metric === 'income'
+  const formatAxis = (value: number) => income ? (value >= 1000 ? `${Math.round(value / 1000)}k` : Math.round(value).toLocaleString('th-TH')) : Math.round(value).toLocaleString('th-TH')
+  const formatValue = (point: AnnualChartDatum) => income ? `฿${point.amount.toLocaleString('th-TH')}` : `${point.total.toLocaleString('th-TH')} เวร`
+  return <div className={`annual-line-chart ${income ? 'income-chart' : 'shift-chart'}`} onPointerLeave={() => onActiveMonth(null)}>
+    <svg viewBox="0 0 960 280" preserveAspectRatio="none" aria-label={`กราฟ${income ? 'ค่าตอบแทน' : 'จำนวนเวร'}รายเดือน ปี ${year}`}>
+      <g className="annual-chart-grid">{scale.ticks.map((tick, index) => <g key={index}><line x1="48" x2="912" y1={tick.y} y2={tick.y}/><text x="38" y={tick.y + 4} textAnchor="end">{formatAxis(tick.value)}</text></g>)}</g>
+      <path className="annual-line-area" d={`M ${plotted[0]?.x ?? 48} 226 L ${plotted.map(point => `${point.x} ${point.y}`).join(' L ')} L ${plotted.at(-1)?.x ?? 912} 226 Z`}/>
+      <polyline className="annual-line-path" points={plotted.map(point => `${point.x},${point.y}`).join(' ')}/>
+      {plotted.map(point => <g className={`annual-line-point ${activeMonth === point.monthIndex ? 'active' : ''}`} key={point.monthIndex}>
+        <text className="annual-line-value" x={point.x} y={Math.max(28, point.y - 13)} textAnchor="middle">{income ? (point.amount >= 1000 ? `${Math.round(point.amount / 1000)}k` : point.amount.toLocaleString('th-TH')) : point.total.toLocaleString('th-TH')}</text>
+        <circle cx={point.x} cy={point.y} r="5" tabIndex={0} role="button" aria-label={`${monthNames[point.monthIndex]} ${year}: ${formatValue(point)}`} onPointerEnter={() => onActiveMonth(point.monthIndex)} onFocus={() => onActiveMonth(point.monthIndex)} onBlur={() => onActiveMonth(null)}>
+          <title>{`${monthNames[point.monthIndex]} ${year}: ${formatValue(point)}`}</title>
+        </circle>
+        <text className="annual-line-month" x={point.x} y="258" textAnchor="middle">{shortMonths[point.monthIndex]}</text>
+      </g>)}
+    </svg>
+    {active && <div className={`annual-chart-tooltip ${active.monthIndex === 0 ? 'tooltip-start' : active.monthIndex === 11 ? 'tooltip-end' : ''} ${active.y < 118 ? 'tooltip-below' : ''}`} style={{ left: `${active.x / 960 * 100}%`, top: `${active.y / 280 * 100}%` }} role="status">
+      <div className="annual-tooltip-heading"><strong>{monthNames[active.monthIndex]}</strong><span>พ.ศ. {year}</span></div>
+      <div className="annual-tooltip-total"><b>{active.total.toLocaleString('th-TH')} เวร</b><strong>฿{active.amount.toLocaleString('th-TH')}</strong></div>
+      <div className="annual-tooltip-shifts"><span>เช้า <b>{active.counts.reduce((sum, doc) => sum + doc.morning, 0)}</b></span><span>บ่าย <b>{active.counts.reduce((sum, doc) => sum + doc.afternoon, 0)}</b></span><span>ดึก <b>{active.counts.reduce((sum, doc) => sum + doc.night, 0)}</b></span></div>
+      <div className="annual-tooltip-doctors">{active.counts.length ? active.counts.slice().sort((a, b) => (b.morning + b.afternoon + b.night) - (a.morning + a.afternoon + a.night)).map(doc => { const total = doc.morning + doc.afternoon + doc.night; return <div className="annual-tooltip-doctor" key={doc.name}><span className="annual-tooltip-name"><i style={{ background: doc.color }}/>{doc.name}</span><span>{total} เวร · ฿{(total * rate).toLocaleString('th-TH')}</span><small>เช้า {doc.morning} · บ่าย {doc.afternoon} · ดึก {doc.night}</small></div> }) : <p>ไม่มีข้อมูลเวรในเดือนนี้</p>}</div>
+      <small className="annual-tooltip-rate">คำนวณตามเรตปัจจุบัน ฿{rate.toLocaleString('th-TH')} / เวร</small>
+    </div>}
+  </div>
+}
+
 export default function App() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isInstalled, setIsInstalled] = useState(() => window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
@@ -118,6 +163,14 @@ export default function App() {
   const [sheetInfoStatus, setSheetInfoStatus] = useState<'loading'|'ready'|'unavailable'>(() => localStorage.getItem('consult-ent-sheet-name') ? 'ready' : 'loading')
   const [allShifts, setAllShifts] = useState<Record<string, Day[]>>(() => readSaved().schedules || {})
   const [days, setDays] = useState<Day[]>(() => readSaved().schedules?.[keyFor(now.getFullYear()+543, now.getMonth())] || makeDays(now.getFullYear()+543, now.getMonth()))
+  const [page, setPage] = useState<'schedule'|'dashboard'>('schedule')
+  const [sidebarExpanded, setSidebarExpanded] = useState(() => window.innerWidth > 850)
+  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(true)
+  const [dashboardYear, setDashboardYear] = useState(now.getFullYear()+543)
+  const [annualDoctorFilter, setAnnualDoctorFilter] = useState('')
+  const [annualData, setAnnualData] = useState<Record<string, AnnualMonth>>({})
+  const [annualLoading, setAnnualLoading] = useState(false)
+  const [activeChartTooltip, setActiveChartTooltip] = useState<{ metric: AnnualChartMetric; monthIndex: number } | null>(null)
   const [holidays, setHolidays] = useState<Holidays>({})
   const [customHolidays, setCustomHolidays] = useState<Holidays>(() => readSaved().customHolidays || {})
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -198,6 +251,66 @@ export default function App() {
     return { ...doc, count, total: count.morning + count.afternoon + count.night, amount: (count.morning + count.afternoon + count.night) * (Number(rate) || 0) }
   }).filter(doc => doc.total > 0), [doctors, days, rate])
 
+  const annualSummary = useMemo(() => {
+    const monthly = monthNames.map((_, monthIndex) => {
+      const key = keyFor(dashboardYear, monthIndex)
+      const record = annualData[key] || { days: allShifts[key] || [], doctors }
+      const counts = new Map<string, { name: string; color: string; morning: number; afternoon: number; night: number }>()
+      const resolveName = (value: string) => record.doctors.find(doc => doc.id === value || doc.name === value)?.name || doctors.find(doc => doc.id === value || doc.name === value)?.name || value
+      record.days.forEach(day => (Object.keys(day.shifts) as Shift[]).forEach(shift => {
+        const name = resolveName(day.shifts[shift]); if (!name) return
+        const doc = record.doctors.find(item => item.name === name) || doctors.find(item => item.name === name)
+        const entry = counts.get(name) || { name, color: doc?.color || colors[counts.size % colors.length].bg, morning: 0, afternoon: 0, night: 0 }
+        entry[shift]++; counts.set(name, entry)
+      }))
+      return { monthIndex, counts: [...counts.values()], total: [...counts.values()].reduce((sum, d) => sum + d.morning + d.afternoon + d.night, 0) }
+    })
+    const people = new Map<string, { name: string; color: string; morning: number; afternoon: number; night: number }>()
+    monthly.forEach(month => month.counts.forEach(doc => { const entry = people.get(doc.name) || { ...doc, morning: 0, afternoon: 0, night: 0 }; entry.morning += doc.morning; entry.afternoon += doc.afternoon; entry.night += doc.night; people.set(doc.name, entry) }))
+    const doctorsTotal = [...people.values()].map(doc => ({ ...doc, total: doc.morning + doc.afternoon + doc.night }))
+    return { monthly, doctors: doctorsTotal, total: doctorsTotal.reduce((sum, doc) => sum + doc.total, 0), maxMonth: Math.max(1, ...monthly.map(item => item.total)) }
+  }, [dashboardYear, annualData, allShifts, doctors])
+  const annualChartPoints = annualSummary.monthly.map(item => ({ ...item, amount: item.total * (Number(rate) || 0) }))
+  const annualDoctorOptions = [...new Set([...doctors.map(doc => doc.name), ...annualSummary.doctors.map(doc => doc.name)])].sort((a, b) => a.localeCompare(b, 'th'))
+
+  function showDashboardSection(id: string) {
+    setPage('dashboard')
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+    if (window.innerWidth <= 850) setSidebarExpanded(false)
+  }
+
+  async function loadAnnualData() {
+    if (!gasUrl.trim()) { setToast('กรุณาใส่ Google Apps Script URL ใน Settings'); setSettingsOpen(true); return }
+    setAnnualLoading(true)
+    const loaded: Record<string, AnnualMonth> = {}
+    await Promise.all(monthNames.map(async (_, monthIndex) => {
+      try {
+        const data = await requestSheetJsonp(gasUrl.trim(), { month: String(monthIndex), year: String(dashboardYear) })
+        const sourceDoctors = data.doctors || data.data?.doctors
+        const monthDoctors: Doctor[] = Array.isArray(sourceDoctors) && sourceDoctors.length ? sourceDoctors.map((d: any, i: number) => typeof d === 'string' ? { id: `doc-${i+1}`, name: d, color: colors[i % colors.length].bg } : { id: d.id || `doc-${i+1}`, name: d.name, color: d.color || colors[i % colors.length].bg }) : doctors
+        const raw = data.shifts || data.schedule || data.days || data.data?.shifts || data.data || []
+        const monthDays = makeDays(dashboardYear, monthIndex)
+        if (Array.isArray(raw)) raw.forEach((source: any, i: number) => {
+          const row = Array.isArray(source) ? (source.length >= 6 ? { date: source[0], morning: source[2], afternoon: source[3], night: source[4], note: source[5] } : { date: source[0], morning: source[1], afternoon: source[2], night: source[3], note: source[4] }) : source
+          const dateValue = row.day ?? row.date ?? row['วันที่']; const parts = typeof dateValue === 'string' ? dateValue.split(/[\-/]/).map(Number) : []
+          const dayNum = Number(row.day ?? (parts.length === 3 ? (parts[0] > 31 ? parts[2] : parts[0]) : dateValue || i + 1)); const idx = dayNum - 1
+          if (idx < 0 || idx >= monthDays.length) return
+          const resolve = (value: unknown) => { const text = String(value || ''); return monthDoctors.find(doc => doc.id === text || doc.name === text)?.id || text }
+          monthDays[idx] = { ...monthDays[idx], shifts: { morning: resolve(row.morning || row.เช้า || row.AM), afternoon: resolve(row.afternoon || row.บ่าย || row.PM), night: resolve(row.night || row.ดึก || row.Night) }, note: row.note || row.notes || row.หมายเหตุ || '' }
+        })
+        const key = keyFor(dashboardYear, monthIndex)
+        const cachedDays = allShifts[key]
+        const remoteHasShifts = monthDays.some(day => Object.values(day.shifts).some(Boolean))
+        const fallbackDays = cachedDays?.some(day => Object.values(day.shifts).some(Boolean)) ? cachedDays : key === currentKey && days.some(day => Object.values(day.shifts).some(Boolean)) ? days : undefined
+        loaded[key] = !remoteHasShifts && fallbackDays ? { days: fallbackDays, doctors } : { days: monthDays, doctors: monthDoctors }
+      } catch { /* keep cached month when a Sheet tab cannot be loaded */ }
+    }))
+    setAnnualData(old => ({ ...old, ...loaded }))
+    setAllShifts(old => ({ ...old, [currentKey]: days }))
+    setAnnualLoading(false)
+    setToast(`ดึงข้อมูลรายปี ${dashboardYear} แล้ว · ${Object.keys(loaded).length}/12 เดือน`)
+  }
+
   function updateDay(index: number, change: Partial<Omit<Day, 'shifts'>> & { shifts?: Partial<Record<Shift, string>> }) { setDays(old => old.map((day, i) => i === index ? { ...day, ...change, shifts: change.shifts ? { ...day.shifts, ...change.shifts } : day.shifts } : day)) }
   function toggleNoteTag(index: number, tag: string) { const current = splitTaggedNote(days[index].note, noteTags); const selected = current.tags.includes(tag) ? current.tags.filter(item => item !== tag) : [...current.tags, tag]; updateDay(index, { note: composeTaggedNote(selected, current.detail) }) }
   function addNoteTag() { const name = newTagName.trim(); if (!name) return; if (noteTags.some(tag => tag.name === name)) { setToast('มีแท็กนี้แล้ว'); return } setNoteTags(old => [...old, { name, color: newTagColor }]); setNewTagName(''); setToast('เพิ่มแท็กแล้ว') }
@@ -272,12 +385,20 @@ export default function App() {
     </select>
   </div> }
 
-  return <div className="app-shell">
-    <header className="topbar no-capture"><div className="topbar-inner">
-      <div className="brand"><div className="brand-icon"><Stethoscope size={19}/></div><div><div className="brand-title">โปรแกรมจัดตารางเวรประจำเดือน</div><div className="brand-subtitle" role="status" aria-live="polite" title="สถานะการเชื่อมต่อ Google Sheet"><span className="brand-sheet-name">เชื่อมต่อกับ Sheet: {sheetRequestUrl.trim() && sheetName ? sheetName : sheetRequestUrl.trim() ? sheetInfoStatus === 'loading' ? 'กำลังอ่านชื่อไฟล์…' : 'อ่านชื่อไฟล์ไม่ได้' : 'ยังไม่ได้เชื่อมต่อ'}</span></div></div></div>
-      <div className="header-actions">{installPrompt && !isInstalled && <button className="icon-button" type="button" onClick={() => void installApp()} title="ติดตั้งแอปลงอุปกรณ์" aria-label="ติดตั้งแอปลงอุปกรณ์"><Smartphone size={18} aria-hidden="true"/></button>}<button className="icon-button" onClick={() => setMigrationOpen(true)} title="ย้ายไปใช้ Google Sheet ใหม่" aria-label="ขั้นตอนย้าย Google Sheet"><FileSpreadsheet size={18} aria-hidden="true"/></button><button className="icon-button" type="button" onClick={() => setDarkMode(value => !value)} title={darkMode ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'} aria-label={darkMode ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'} aria-pressed={darkMode}>{darkMode ? <Sun size={20} aria-hidden="true"/> : <Moon size={20} aria-hidden="true"/>}</button><button className="icon-button" onClick={() => setSettingsOpen(true)} title="ตั้งค่า" aria-label="เปิดตั้งค่า"><Settings2 size={18} aria-hidden="true"/></button></div>
-    </div></header>
+  return <div className={`app-shell ${sidebarExpanded?'sidebar-expanded':'sidebar-collapsed'}`}>
+    {sidebarExpanded && window.innerWidth <= 850 && <button className="sidebar-scrim no-capture" aria-label="ปิดเมนู" onClick={()=>setSidebarExpanded(false)}/>}
+    <aside className="app-sidebar no-capture" aria-label="เมนูหลัก">
+      <div className="sidebar-brand"><div className="brand-icon"><Stethoscope size={19}/></div><div className="sidebar-brand-copy"><b>จัดตารางเวรแพทย์</b></div><button className="sidebar-collapse" aria-label={sidebarExpanded?'ย่อเมนู':'ขยายเมนู'} title={sidebarExpanded?'ย่อเมนู':'ขยายเมนู'} onClick={()=>setSidebarExpanded(value=>!value)}>{sidebarExpanded?<PanelLeftClose size={18}/>:<PanelLeftOpen size={18}/>}</button><small className="sidebar-connection" title={`เชื่อมต่อไฟล์: ${sheetRequestUrl.trim()&&sheetName?sheetName:'ยังไม่ได้เชื่อมต่อ'}`}><i className={sheetRequestUrl.trim()&&sheetInfoStatus==='ready'?'connected':''}/><span>เชื่อมต่อไฟล์: {sheetRequestUrl.trim()&&sheetName?sheetName:'ยังไม่ได้เชื่อมต่อ'}</span></small></div>
+      <div className="sidebar-section-label">เมนู</div>
+      <nav className="sidebar-nav"><button className={`sidebar-link ${page==='schedule'?'selected':''}`} title="ตารางเวร" onClick={()=>{setPage('schedule');if(window.innerWidth<=850)setSidebarExpanded(false)}}><CalendarDays size={19}/><span>ตารางเวร</span></button>
+        <div className={`sidebar-group ${page==='dashboard'?'selected':''}`}><div className="sidebar-group-head"><button className="sidebar-link" title="Dashboard รายปี" onClick={()=>{setPage('dashboard');if(window.innerWidth<=850)setSidebarExpanded(false)}}><BarChart3 size={19}/><span>Dashboard รายปี</span></button><button className="sidebar-expand" aria-label={dashboardMenuOpen?'ยุบเมนู Dashboard':'ขยายเมนู Dashboard'} aria-expanded={dashboardMenuOpen} onClick={()=>setDashboardMenuOpen(value=>!value)}><ChevronDown size={16}/></button></div>{dashboardMenuOpen&&<div className="sidebar-subnav"><button onClick={()=>showDashboardSection('annual-chart')}>กราฟเวรรายเดือน</button><button onClick={()=>showDashboardSection('income-chart')}>กราฟรายได้รายเดือน</button><button onClick={()=>showDashboardSection('monthly-summary')}>สรุปรายเดือนและแพทย์</button></div>}</div>
+      </nav>
+      <div className="sidebar-spacer"/><div className="sidebar-section-label tools-label">เครื่องมือ</div>
+      <div className="sidebar-tools">{installPrompt&&!isInstalled&&<button className="sidebar-tool" onClick={()=>void installApp()}><Smartphone size={18}/><span>ติดตั้งแอป</span></button>}<button className="sidebar-tool" onClick={()=>setMigrationOpen(true)}><FileSpreadsheet size={18}/><span>ย้ายไปใช้ Sheet ใหม่</span></button><button className="sidebar-tool" onClick={()=>setDarkMode(value=>!value)} aria-pressed={darkMode}>{darkMode?<Sun size={18}/>:<Moon size={18}/>}<span>{darkMode?'โหมดสว่าง':'โหมดมืด'}</span></button><button className="sidebar-tool" onClick={()=>setSettingsOpen(true)}><Settings2 size={18}/><span>ตั้งค่า</span></button></div>
+    </aside>
+    <header className="topbar no-capture"><div className="topbar-inner"><button className="mobile-menu-button" aria-label={sidebarExpanded?'ปิดเมนู':'เปิดเมนู'} onClick={()=>setSidebarExpanded(value=>!value)}><Menu size={20}/></button><div className="brand-title">{page==='dashboard'?'Dashboard รายปี':'ตารางเวรประจำเดือน'}</div><span className="header-spacer"/></div></header>
     <main className="main-content">
+      {page === 'schedule' ? <>
       <section className={`planner-bar no-capture ${openMenu==='shift'?'shift-menu-open':''}`}>
         <h1 className="planner-title">ตารางเวรประจำเดือน</h1>
         <div className="date-picker"><div className="select-wrap month-select"><select value={month} onChange={e => setMonth(Number(e.target.value))}>{monthNames.map((name,i) => <option value={i} key={name}>{name}</option>)}</select><ChevronDown size={15}/></div><div className="select-wrap year-select"><select value={year} onChange={e => setYear(Number(e.target.value))}>{Array.from({length: 9},(_,i)=>now.getFullYear()+543-3+i).map(y=><option key={y} value={y}>{y}</option>)}</select><ChevronDown size={15}/></div></div>
@@ -293,6 +414,14 @@ export default function App() {
         <div className="summary-compact-title"><strong>สรุปยอดเวร</strong><span>เรต ฿{(Number(rate)||0).toLocaleString('th-TH')} / เวร</span></div>
         <div className="summary-strip">{totals.length ? totals.map(doc=><div className="summary-strip-item" key={doc.id}><strong className="summary-strip-doctor"><i className="summary-strip-dot" style={{background:doc.color}}/>{doc.name}</strong><b className="summary-strip-total">{doc.total}<small> เวร</small></b><span className="summary-strip-counts">เช้า {doc.count.morning} · บ่าย {doc.count.afternoon} · ดึก {doc.count.night}</span><strong className="summary-strip-amount">฿{doc.amount.toLocaleString('th-TH')}</strong></div>) : <span className="summary-strip-empty">ยังไม่มีเวรในเดือนนี้</span>}</div>
       </section>
+      </> : <section className="annual-dashboard">
+        <div className="dashboard-heading"><div><h1>Dashboard รายปี <span>{dashboardYear}</span></h1><p>เวรรายเดือนและรายแพทย์</p></div><div className="dashboard-controls"><div className="select-wrap year-select"><select aria-label="เลือกปีสำหรับ Dashboard" value={dashboardYear} onChange={e=>setDashboardYear(Number(e.target.value))}>{Array.from({length:9},(_,i)=>now.getFullYear()+543-3+i).map(y=><option key={y} value={y}>{y}</option>)}</select><ChevronDown size={15}/></div><button className="button button-primary" onClick={()=>void loadAnnualData()} disabled={annualLoading}><RefreshCw size={16} className={annualLoading?'spin':''}/>{annualLoading?'กำลังดึงข้อมูล…':'ดึงข้อมูลจาก Sheet'}</button></div></div>
+        {!gasUrl.trim() && <div className="dashboard-hint">แสดงข้อมูลที่บันทึกไว้ในอุปกรณ์ · เชื่อมต่อ Google Sheet ในตั้งค่าเพื่อดึงข้อมูลครบทั้งปี</div>}
+        <article className="annual-pay-card"><div><span>ค่าตอบแทนรวมทั้งปี</span><small>ประเมินจากจำนวนเวรและเรตปัจจุบัน ฿{(Number(rate)||0).toLocaleString('th-TH')} / เวร</small></div><strong>฿{(annualSummary.total*(Number(rate)||0)).toLocaleString('th-TH')}</strong></article>
+        <div className="dashboard-panel" id="annual-chart"><div className="dashboard-panel-title"><div><h2>แนวโน้มจำนวนเวรรายเดือน</h2><p>ติดตามความต่อเนื่องของจำนวนเวรตลอดปี</p></div><span>{annualSummary.total.toLocaleString('th-TH')} เวร</span></div><div className="annual-chart-legend"><span><i className="shift-legend"/>จำนวนเวร · ชี้หรือโฟกัสจุดเพื่อดูรายละเอียดรายเดือน</span></div><AnnualLineGraph points={annualChartPoints} metric="shifts" year={dashboardYear} rate={Number(rate)||0} activeMonth={activeChartTooltip?.metric === 'shifts' ? activeChartTooltip.monthIndex : null} onActiveMonth={monthIndex => setActiveChartTooltip(monthIndex === null ? null : { metric: 'shifts', monthIndex })}/></div>
+        <div className="dashboard-panel" id="income-chart"><div className="dashboard-panel-title"><div><h2>แนวโน้มค่าตอบแทนรายเดือน</h2><p>ติดตามรายได้จากเวรแต่ละเดือนตลอดปี</p></div><span>฿{(annualSummary.total*(Number(rate)||0)).toLocaleString('th-TH')}</span></div><div className="annual-chart-legend"><span><i className="income-legend"/>ค่าตอบแทน (บาท) · ชี้หรือโฟกัสจุดเพื่อดูรายละเอียดรายเดือน</span></div><AnnualLineGraph points={annualChartPoints} metric="income" year={dashboardYear} rate={Number(rate)||0} activeMonth={activeChartTooltip?.metric === 'income' ? activeChartTooltip.monthIndex : null} onActiveMonth={monthIndex => setActiveChartTooltip(monthIndex === null ? null : { metric: 'income', monthIndex })}/></div>
+        <div className="dashboard-panel annual-table-panel" id="monthly-summary"><div className="dashboard-panel-title"><div><h2>สรุปรายเดือนและแพทย์</h2><p>เลือกแพทย์เพื่อดูจำนวนเวรและค่าตอบแทนแยกในแต่ละเดือน</p></div><label className="annual-doctor-filter"><span>แพทย์</span><select aria-label="เลือกแพทย์สำหรับสรุปรายเดือน" value={annualDoctorFilter} onChange={e=>setAnnualDoctorFilter(e.target.value)}>{annualDoctorOptions.map(name=><option key={name} value={name}>{name}</option>)}<option value="">ทั้งหมด</option></select></label></div><div className="annual-table-scroll"><table className="annual-table"><thead><tr><th>เดือน</th><th>เช้า</th><th>บ่าย</th><th>ดึก</th><th>รวมเวร</th><th>ค่าตอบแทน</th></tr></thead><tbody>{annualSummary.monthly.some(item=>item.total)?annualSummary.monthly.map(item=>{const selectedDoc=item.counts.find(doc=>doc.name===annualDoctorFilter);const morning=annualDoctorFilter?(selectedDoc?.morning||0):item.counts.reduce((sum,doc)=>sum+doc.morning,0);const afternoon=annualDoctorFilter?(selectedDoc?.afternoon||0):item.counts.reduce((sum,doc)=>sum+doc.afternoon,0);const night=annualDoctorFilter?(selectedDoc?.night||0):item.counts.reduce((sum,doc)=>sum+doc.night,0);const total=morning+afternoon+night;return <tr key={item.monthIndex}><td>{monthNames[item.monthIndex]}</td><td>{morning}</td><td>{afternoon}</td><td>{night}</td><td><b>{total}</b></td><td><strong>฿{(total*(Number(rate)||0)).toLocaleString('th-TH')}</strong></td></tr>}):<tr><td colSpan={6} className="annual-empty">ยังไม่มีข้อมูลปีนี้ · กด “ดึงข้อมูลจาก Sheet” เพื่อโหลดข้อมูลรายเดือน</td></tr>}</tbody><tfoot><tr><th>รวมทั้งปี</th><th>{annualDoctorFilter?(annualSummary.doctors.find(doc=>doc.name===annualDoctorFilter)?.morning||0):annualSummary.doctors.reduce((sum,doc)=>sum+doc.morning,0)}</th><th>{annualDoctorFilter?(annualSummary.doctors.find(doc=>doc.name===annualDoctorFilter)?.afternoon||0):annualSummary.doctors.reduce((sum,doc)=>sum+doc.afternoon,0)}</th><th>{annualDoctorFilter?(annualSummary.doctors.find(doc=>doc.name===annualDoctorFilter)?.night||0):annualSummary.doctors.reduce((sum,doc)=>sum+doc.night,0)}</th><th>{annualDoctorFilter?(annualSummary.doctors.find(doc=>doc.name===annualDoctorFilter)?.total||0):annualSummary.total}</th><th>฿{((annualDoctorFilter?(annualSummary.doctors.find(doc=>doc.name===annualDoctorFilter)?.total||0):annualSummary.total)*(Number(rate)||0)).toLocaleString('th-TH')}</th></tr></tfoot></table></div></div>
+      </section>}
     </main>
     {tagPickerDate && (() => { const dayIndex=days.findIndex(day=>day.date===tagPickerDate); const selectedTags=dayIndex>=0 ? splitTaggedNote(days[dayIndex].note,noteTags).tags : []; return <div className="modal-backdrop no-capture" onMouseDown={e=>{if(e.target===e.currentTarget)setTagPickerDate(null)}}><section className="settings-modal tag-picker-modal" role="dialog" aria-modal="true" aria-labelledby="tag-picker-title"><div className="modal-header"><div><h2 id="tag-picker-title">เลือกแท็กหมายเหตุ</h2><small>เลือกได้หลายแท็ก แล้วพิมพ์รายละเอียดในช่องหมายเหตุ</small></div><button className="icon-button" aria-label="ปิดตัวเลือกแท็ก" onClick={()=>setTagPickerDate(null)}><X size={18}/></button></div><div className="tag-picker-options">{noteTags.map(tag=>{const theme=tagTheme(tag.color);return <label className="tag-picker-option" key={tag.name}><input type="checkbox" checked={selectedTags.includes(tag.name)} onChange={()=>dayIndex>=0&&toggleNoteTag(dayIndex,tag.name)}/><span className="note-tag-preview" style={{background:theme.bg,color:theme.text,borderColor:theme.border}}><Tag size={14}/>{tag.name}</span></label>})}</div><div className="modal-footer"><button className="button button-primary" onClick={()=>setTagPickerDate(null)}>เสร็จแล้ว</button></div></section></div> })()}
     {migrationOpen && <div className="modal-backdrop no-capture" onMouseDown={e=>{if(e.target===e.currentTarget)setMigrationOpen(false)}}><section className="settings-modal migration-modal" role="dialog" aria-modal="true" aria-labelledby="migration-title"><div className="modal-header"><div><h2 id="migration-title">ย้ายไปใช้ Sheet ใหม่</h2><small>ทำตามขั้นตอน แล้วนำ URL ใหม่มาตั้งค่าในแอป</small></div><button className="icon-button" aria-label="ปิดขั้นตอนย้าย Sheet" onClick={()=>setMigrationOpen(false)}><X size={18}/></button></div><div className="settings-body"><ol className="migration-steps"><li>สร้างหรือเปิด Google Sheet ปลายทาง</li><li>ไปที่ <b>ส่วนขยาย → Apps Script</b> แล้วแทนโค้ดเดิมด้วย Code.gs ด้านล่าง</li><li>บันทึก แล้วเลือก <b>ทำให้ใช้งานได้ → การทำให้ใช้งานได้รายการใหม่ → เว็บแอป</b></li><li>กำหนดสิทธิ์: <b>เรียกใช้ในนามของฉัน</b> และ <b>ผู้ที่มีสิทธิ์เข้าถึง: ทุกคนที่มีบัญชี Google</b> (หรือเฉพาะผู้ใช้ในองค์กร หากใช้บัญชีองค์กร)</li><li>กดทำให้ใช้งานได้ ยืนยันสิทธิ์ที่ Google ขอ แล้วคัดลอก URL เว็บแอปที่ลงท้ายด้วย <b>/exec</b></li><li>เปิดตั้งค่าแอป วาง URL ใหม่ แล้วบันทึก</li></ol><p className="migration-help">ติดปัญหาเรื่องการเผยแพร่หรือสิทธิ์? <a href="https://developers.google.com/apps-script/guides/web" target="_blank" rel="noreferrer">คู่มือเว็บแอป Apps Script</a> · <a href="https://developers.google.com/apps-script/concepts/deployments" target="_blank" rel="noreferrer">การจัดการการเผยแพร่</a></p><details className="migration-code"><summary>ดู Code.gs ล่าสุด</summary><div className="migration-copy-row"><span>เวอร์ชันเดียวกับไฟล์ในแอป</span><button className="button button-primary" onClick={copyMigrationCode}><Copy size={15}/> คัดลอก Code.gs</button></div><textarea aria-label="Code.gs ล่าสุดสำหรับย้าย Sheet" readOnly value={migrationCode}/></details></div><div className="modal-footer"><button className="button button-primary" onClick={()=>setMigrationOpen(false)}>เรียบร้อย</button></div></section></div>}
