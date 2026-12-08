@@ -210,8 +210,10 @@ export default function App() {
   }
   useEffect(() => {
     const closeOnOutside = (event: PointerEvent) => { if (!(event.target as Element | null)?.closest('.quick-actions, .action-menu')) setOpenMenu(null) }
+    const closeOnScroll = () => setOpenMenu(null)
     document.addEventListener('pointerdown', closeOnOutside)
-    return () => document.removeEventListener('pointerdown', closeOnOutside)
+    window.addEventListener('scroll', closeOnScroll, { passive: true, capture: true })
+    return () => { document.removeEventListener('pointerdown', closeOnOutside); window.removeEventListener('scroll', closeOnScroll, true) }
   }, [])
   useEffect(() => {
     let live = true
@@ -375,7 +377,7 @@ export default function App() {
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ตารางเวร'); XLSX.writeFile(wb, `ตารางเวร_${shortMonths[month]}_${String(year).slice(-2)}.xlsx`); setToast('ดาวน์โหลด Excel แล้ว')
   }
   function doctorLabel(id: string) { return doctors.find(doc => doc.id === id)?.name || id }
-  async function exportImage() { if (!captureRef.current) return; setBusy('image'); const capture = captureRef.current; const oldWidth = capture.style.width; capture.classList.add('is-exporting'); try { capture.style.width = '390px'; const data = await toPng(capture, { pixelRatio: 2, backgroundColor: darkMode ? '#0b1220' : '#f8fafc', cacheBust: true }); const a = document.createElement('a'); a.download = `ตารางเวร_${shortMonths[month]}_${String(year).slice(-2)}.png`; a.href = data; a.click(); setToast('บันทึกภาพตารางแล้ว') } catch { setToast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง') } finally { capture.classList.remove('is-exporting'); capture.style.width = oldWidth; setBusy('') } }
+  async function exportImage() { if (!captureRef.current) return; setBusy('image'); const capture = captureRef.current; const oldWidth = capture.style.width; capture.classList.add('is-exporting'); try { capture.style.width = `${Math.min(390, Math.max(320, window.innerWidth))}px`; await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); const data = await toPng(capture, { pixelRatio: 2, backgroundColor: darkMode ? '#0b1220' : '#f8fafc', cacheBust: true }); const a = document.createElement('a'); a.download = `ตารางเวร_${shortMonths[month]}_${String(year).slice(-2)}.png`; a.href = data; a.click(); setToast('บันทึกภาพตารางแล้ว') } catch { setToast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง') } finally { capture.classList.remove('is-exporting'); capture.style.width = oldWidth; setBusy('') } }
   function shiftControl(day: Day, index: number, shift: Shift) { const assigned = doctors.find(d => d.id === day.shifts[shift]); return <div className="shift-control" key={shift}>
     <button type="button" onClick={() => toggleShift(index, shift)} className={`shift-pill ${assigned ? 'is-set' : ''}`} style={assigned ? { background: assigned.color, color: colors.find(c => c.bg === assigned.color)?.text || '#075985', borderColor: colors.find(c => c.bg === assigned.color)?.ring || '#bae6fd' } : undefined} title={`${shiftNames[shift]}: ${assigned?.name || 'แตะเพื่อลงเวร'}`}>
       {assigned ? <><span className="assigned-dot" style={{ background: colors.find(c => c.bg === assigned.color)?.text }} />{assigned.name}<span className="pill-remove" aria-hidden>×</span></> : <><span className="plus-mini">+</span><span>{shiftNames[shift]}</span></>}

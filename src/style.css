@@ -669,6 +669,38 @@ html.dark-mode .tag-picker-modal .modal-header small{color:#b7c4d5}
 .capture-area.is-exporting .table-scroll{max-height:none!important}
 .capture-area.is-exporting .capture-total{min-width:0}
 
+/* Keep mobile menus within the viewport and let them leave with the page. */
+@media(max-width:720px){
+  .planner-toolbar{z-index:2}
+  .toolbar-actions,.toolbar-actions>*{min-width:0;max-width:100%}
+  .action-menu .more-actions-panel,.quick-actions-panel{left:auto;right:0;width:min(240px,calc(100vw - 24px));max-width:calc(100vw - 24px);box-sizing:border-box}
+  .action-menu .more-actions-panel .button,.quick-actions-panel .button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .summary-wrap{max-height:72px!important;min-height:0;padding:4px 10px calc(4px + env(safe-area-inset-bottom));gap:2px}
+  .summary-compact-title strong{font-size:12px}
+  .summary-compact-title span{font-size:9px}
+  .summary-wrap .summary-strip-item{gap:2px 6px;padding:4px 7px}
+  .summary-wrap .summary-strip-doctor{font-size:11px}
+  .summary-wrap .summary-strip-amount{font-size:11px}
+  .summary-wrap .summary-strip-counts,.summary-wrap .summary-strip-total{font-size:10px}
+  .summary-wrap.multi{max-height:92px!important}
+  .summary-wrap.multi .summary-strip{max-height:56px}
+}
+
+/* Dense export layout: one compact roster page sized to a phone viewport. */
+.capture-area.is-exporting .roster-table th,.capture-area.is-exporting .roster-table td{height:14px!important;min-height:0!important;padding:0 2px!important;font-size:8px!important;line-height:1!important}
+.capture-area.is-exporting .roster-table thead th{height:19px!important;padding:1px 2px!important;font-size:9px!important}
+.capture-area.is-exporting .roster-table .shift-pill{height:12px!important;min-height:12px!important;max-height:12px!important;padding:0 1px!important;font-size:7px!important;line-height:1!important;overflow:hidden}
+.capture-area.is-exporting .roster-table .note-input-wrap{min-height:0!important;gap:0!important;flex-wrap:nowrap!important}
+.capture-area.is-exporting .roster-table .note-input-wrap input{height:11px!important;min-height:11px!important;max-height:11px!important;padding:0!important;font-size:7px!important;line-height:1!important}
+.capture-area.is-exporting .roster-table .note-tag-chips{min-height:0!important;gap:1px!important}
+.capture-area.is-exporting .roster-table .note-tag-chip{height:10px!important;min-height:10px!important;padding:0 2px!important;font-size:6px!important;line-height:1!important}
+.capture-area.is-exporting .table-foot{min-height:18px!important;padding:2px!important;font-size:7px!important;line-height:1!important}
+.capture-area.is-exporting .legend-swatch{width:6px;height:6px}
+.capture-area.is-exporting .capture-summary{margin-top:3px;padding:4px}
+.capture-area.is-exporting .capture-total{padding:2px 4px}
+.capture-area.is-exporting .capture-total strong{font-size:9px}
+.capture-area.is-exporting .capture-footer{padding:2px;font-size:6px}
+
 html.dark-mode .roster-table tbody tr{border-bottom-color:#40516a}
 html.dark-mode .roster-table tbody tr:hover{background:#263b55}
 html.dark-mode .roster-table tbody tr.weekend-row{background:#173b63}
