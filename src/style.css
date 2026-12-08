@@ -625,6 +625,28 @@ html.dark-mode .tag-picker-modal .modal-header small{color:#b7c4d5}
 .table-foot{color:#475569;border-top-color:#cbd5e1}
 .weekend-swatch{background:#2563eb}
 .holiday-swatch{background:#e11d48}
+.roster-table thead th{position:sticky;top:0;z-index:6}
+.roster-table thead th:first-child{z-index:7}
+.roster-table{border-collapse:separate;border-spacing:0}
+.capture-area.is-exporting .table-scroll{overflow:visible!important}
+.capture-area.is-exporting .roster-table{min-width:0!important;width:100%;table-layout:fixed}
+.capture-area.is-exporting .roster-table th,.capture-area.is-exporting .roster-table td{padding:3px 4px;font-size:9px;line-height:1.2}
+.capture-area.is-exporting .roster-table thead th{position:static;height:24px;font-size:10px}
+.capture-area.is-exporting .roster-table tbody tr{height:29px}
+.capture-area.is-exporting .roster-table .date-head,.capture-area.is-exporting .roster-table .date-cell{width:42px}
+.capture-area.is-exporting .roster-table .weekday-head,.capture-area.is-exporting .roster-table .weekday-cell{width:54px}
+.capture-area.is-exporting .roster-table .note-head,.capture-area.is-exporting .roster-table .note-cell{width:92px}
+.capture-area.is-exporting .roster-table .shift-pill{width:100%;min-height:22px;padding:2px;font-size:8px;gap:2px;border-radius:5px}
+.capture-area.is-exporting .roster-table .assigned-dot,.capture-area.is-exporting .roster-table .pill-remove,.capture-area.is-exporting .roster-table .plus-mini,.capture-area.is-exporting .roster-table .note-tag-picker-trigger{display:none!important}
+.capture-area.is-exporting .roster-table .note-input-wrap input{min-height:18px;padding:1px;font-size:8px}
+.capture-area.is-exporting .roster-table .note-content{padding:1px;font-size:8px}
+.capture-area.is-exporting .roster-table .note-tag-chip{min-height:14px;padding:1px 3px;font-size:7px}
+.capture-area.is-exporting .table-foot{min-height:26px;padding:4px;font-size:8px;gap:5px}
+.capture-area.is-exporting .table-foot .foot-hint{display:none}
+.capture-area.is-exporting .capture-summary{margin-top:6px;padding:8px}
+.capture-area.is-exporting .capture-total{padding:5px;font-size:8px}
+.capture-area.is-exporting .capture-total strong{font-size:11px}
+.capture-area.is-exporting .capture-footer{padding:5px;font-size:8px}
 
 html.dark-mode .roster-table tbody tr{border-bottom-color:#40516a}
 html.dark-mode .roster-table tbody tr:hover{background:#263b55}
