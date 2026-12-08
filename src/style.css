@@ -625,18 +625,16 @@ html.dark-mode .tag-picker-modal .modal-header small{color:#b7c4d5}
 .table-foot{color:#475569;border-top-color:#cbd5e1}
 .weekend-swatch{background:#2563eb}
 .holiday-swatch{background:#e11d48}
-.roster-table thead th{position:sticky;top:0;z-index:6}
-.roster-table thead th:first-child{z-index:7}
 .roster-table{border-collapse:separate;border-spacing:0}
 .capture-area.is-exporting .table-scroll{overflow:visible!important}
 .capture-area.is-exporting .roster-table{min-width:0!important;width:100%;table-layout:fixed}
 .capture-area.is-exporting .roster-table th,.capture-area.is-exporting .roster-table td{padding:3px 4px;font-size:9px;line-height:1.2}
 .capture-area.is-exporting .roster-table thead th{position:static;height:24px;font-size:10px}
-.capture-area.is-exporting .roster-table tbody tr{height:29px}
+.capture-area.is-exporting .roster-table tbody tr{height:17px}
 .capture-area.is-exporting .roster-table .date-head,.capture-area.is-exporting .roster-table .date-cell{width:42px}
 .capture-area.is-exporting .roster-table .weekday-head,.capture-area.is-exporting .roster-table .weekday-cell{width:54px}
 .capture-area.is-exporting .roster-table .note-head,.capture-area.is-exporting .roster-table .note-cell{width:92px}
-.capture-area.is-exporting .roster-table .shift-pill{width:100%;min-height:22px;padding:2px;font-size:8px;gap:2px;border-radius:5px}
+.capture-area.is-exporting .roster-table .shift-pill{width:100%;min-height:15px;padding:1px;font-size:8px;line-height:1;gap:1px;border-radius:4px}
 .capture-area.is-exporting .roster-table .assigned-dot,.capture-area.is-exporting .roster-table .pill-remove,.capture-area.is-exporting .roster-table .plus-mini,.capture-area.is-exporting .roster-table .note-tag-picker-trigger{display:none!important}
 .capture-area.is-exporting .roster-table .note-input-wrap input{min-height:18px;padding:1px;font-size:8px}
 .capture-area.is-exporting .roster-table .note-content{padding:1px;font-size:8px}
@@ -647,6 +645,29 @@ html.dark-mode .tag-picker-modal .modal-header small{color:#b7c4d5}
 .capture-area.is-exporting .capture-total{padding:5px;font-size:8px}
 .capture-area.is-exporting .capture-total strong{font-size:11px}
 .capture-area.is-exporting .capture-footer{padding:5px;font-size:8px}
+
+/* On phones, scroll the roster itself so only its header and date column stay pinned. */
+@media(max-width:850px){
+  .topbar{position:static}
+  .table-scroll{max-height:calc(100dvh - 250px);overflow:auto!important;overscroll-behavior:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
+  .roster-table thead th{position:sticky;top:0;z-index:6;background:#eaf2ff}
+  .roster-table thead .date-head{left:0;z-index:8}
+  .roster-table tbody .date-cell{position:sticky;left:0;z-index:3;background:inherit;box-shadow:2px 0 5px #0f172a12}
+  .roster-table tbody tr.weekend-row .date-cell{background:#dbeafe}
+  .roster-table tbody tr.holiday-row .date-cell{background:#ffe4e6}
+  html.dark-mode .roster-table thead th{background:#182538}
+  html.dark-mode .roster-table tbody tr.weekend-row .date-cell{background:#173b63}
+  html.dark-mode .roster-table tbody tr.holiday-row .date-cell{background:#542536}
+}
+.capture-area.is-exporting .note-input-wrap input::placeholder{color:transparent!important}
+.capture-area.is-exporting .roster-table .holiday-tag{padding:0;font-size:7px;line-height:1}
+.capture-area.is-exporting .capture-summary h3{margin:0 0 3px;font-size:9px}
+.capture-area.is-exporting .capture-summary-grid{gap:2px}
+.capture-area.is-exporting .capture-total span{font-size:7px;line-height:1.1}
+.capture-area.is-exporting .capture-total b{font-size:8px}
+.capture-area.is-exporting .capture-footer{line-height:1.1}
+.capture-area.is-exporting .table-scroll{max-height:none!important}
+.capture-area.is-exporting .capture-total{min-width:0}
 
 html.dark-mode .roster-table tbody tr{border-bottom-color:#40516a}
 html.dark-mode .roster-table tbody tr:hover{background:#263b55}
