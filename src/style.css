@@ -805,3 +805,20 @@ html.dark-mode .annual-doctor-filter{color:#cbd5e1}html.dark-mode .annual-doctor
 @media(max-width:850px){.app-sidebar{box-shadow:12px 0 35px #0f172a26}.app-shell.sidebar-collapsed .app-sidebar{transform:translateX(-105%);width:252px}.app-shell.sidebar-expanded .app-sidebar{transform:translateX(0);width:252px}.app-shell.sidebar-collapsed .app-sidebar .sidebar-brand-copy,.app-shell.sidebar-collapsed .app-sidebar .sidebar-section-label,.app-shell.sidebar-collapsed .app-sidebar .sidebar-link span,.app-shell.sidebar-collapsed .app-sidebar .sidebar-subnav,.app-shell.sidebar-collapsed .app-sidebar .sidebar-connection,.app-shell.sidebar-collapsed .app-sidebar .sidebar-tool span{display:initial!important}.app-shell.sidebar-collapsed .app-sidebar .sidebar-brand{min-height:76px;display:grid;grid-template-columns:36px minmax(0,1fr) 40px;grid-template-rows:40px auto;justify-content:initial;padding:0 8px 10px}.app-shell.sidebar-collapsed .app-sidebar .sidebar-brand-copy{grid-column:2;grid-row:1}.app-shell.sidebar-collapsed .app-sidebar .sidebar-collapse{position:static;width:40px;min-width:40px}.app-shell.sidebar-collapsed .app-sidebar .sidebar-brand .brand-icon{margin-right:0}.app-shell.sidebar-collapsed .app-sidebar .sidebar-link,.app-shell.sidebar-collapsed .app-sidebar .sidebar-tool{justify-content:flex-start;padding:0 11px}.app-shell.sidebar-collapsed .app-sidebar .sidebar-group-head{justify-content:flex-start}.app-shell.sidebar-collapsed .app-sidebar .sidebar-expand{display:grid}.app-shell.sidebar-collapsed .app-sidebar .sidebar-connection{grid-column:1/-1;grid-row:2;justify-content:flex-start;padding:0 3px}.topbar,.app-shell.sidebar-collapsed .topbar,.app-shell.sidebar-expanded .topbar{margin-left:0}.app-shell.sidebar-collapsed .main-content,.app-shell.sidebar-expanded .main-content{width:100%;max-width:100%;margin:0}.mobile-menu-button{display:grid}.sidebar-scrim{position:fixed;inset:0;z-index:40;display:block;border:0;background:#0f172a80}.topbar{z-index:35}.annual-line-chart{height:270px}.annual-pay-card>strong{font-size:28px}}
 @media(max-width:520px){.topbar-inner{padding:0 12px}.main-content{padding:18px 12px 35px}.dashboard-heading{flex-direction:row;align-items:center}.dashboard-heading h1{font-size:21px}.dashboard-heading p{font-size:11px}.dashboard-controls{width:auto;gap:6px}.dashboard-controls select{min-width:72px}.dashboard-controls .button{height:38px;padding:0 8px;font-size:10px;flex:initial}.annual-pay-card{min-height:94px;padding:14px}.annual-pay-card>strong{font-size:24px}.dashboard-panel{padding:14px 12px}.annual-table td,.annual-table th{padding:10px 9px}.dashboard-panel-title:has(.annual-doctor-filter){align-items:flex-start;flex-direction:column}.annual-doctor-filter{width:100%;justify-content:space-between}.annual-doctor-filter select{flex:1;max-width:220px}.annual-line-chart{height:230px}.annual-line-month{font-size:12px}}
 
+/* Mobile roster: keep the date rail narrow and fully opaque while scrolling. */
+@media(max-width:850px){
+  .roster-table .date-head,.roster-table .date-cell{width:58px!important;min-width:58px!important;max-width:58px!important}
+  .roster-table .date-cell{background:#fff!important}
+  .roster-table tbody tr.weekend-row .date-cell{background:#dbeafe!important}
+  .roster-table tbody tr.holiday-row .date-cell{background:#ffe4e6!important}
+  html.dark-mode .roster-table .date-cell{background:#121c2b!important}
+  html.dark-mode .roster-table tbody tr.weekend-row .date-cell{background:#173b63!important}
+  html.dark-mode .roster-table tbody tr.holiday-row .date-cell{background:#542536!important}
+  .app-shell.roster-scrolled .topbar,.app-shell.roster-scrolled .planner-bar,.app-shell.roster-scrolled .planner-toolbar{display:none!important}
+  .app-shell.roster-scrolled .table-scroll{max-height:calc(100dvh - 92px)}
+}
+@media(max-width:720px){
+  .action-menu .more-actions-panel,.quick-actions-panel{left:0!important;right:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box}
+  .action-menu .more-actions-panel .button,.quick-actions-panel .button{width:100%;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
+
