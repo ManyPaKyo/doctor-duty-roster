@@ -807,6 +807,7 @@ html.dark-mode .annual-doctor-filter{color:#cbd5e1}html.dark-mode .annual-doctor
 
 /* Mobile roster: keep the date rail narrow and fully opaque while scrolling. */
 @media(max-width:850px){
+  .roster-table{table-layout:fixed}
   .roster-table .date-head,.roster-table .date-cell{width:58px!important;min-width:58px!important;max-width:58px!important}
   .roster-table .date-cell{background:#fff!important}
   .roster-table tbody tr.weekend-row .date-cell{background:#dbeafe!important}
